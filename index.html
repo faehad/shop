@@ -72,6 +72,13 @@ const auth = getAuth(app);
 const db = initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
 
 const KU={
+"Edit":"دەستکاری",
+"Delete":"ژێبرن",
+"Save changes":"گوهۆڕینان پاشەکەفت بکە",
+"Cancel":"پاشگەزبوون",
+"Out of stock":"نەمایە",
+"Delete this item?":"ئەڤ کەلوپەلە بهێتە ژێبرن؟",
+"Another item has this name.":"کەلوپەلەکێ دی ب ڤی ناڤی هەیە.",
 "Shop Accounts":"حساباتێن دوکانێ",
 "Warehouse":"کۆگەهـ",
 "Sales":"فرۆتن",
@@ -144,7 +151,7 @@ function applyLang(){
 }
 const $ = s => document.querySelector(s);
 const PAGES = {warehouse:"Warehouse",sales:"Sales",history:"History",backup:"Backup",add:"Add item"};
-let items=[], tx=[], page="warehouse", stops=[], pending={}, month=ym(Date.now()), denied="";
+let items=[], tx=[], page="warehouse", stops=[], pending={}, month=ym(Date.now()), denied="", editing="";
 
 function ym(t){const d=new Date(t);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")}
 const when = t => new Date(t).toLocaleString("en-GB");
@@ -167,11 +174,20 @@ const txRow = t => row(esc(t.name),`${L(t.type==="buy"?"Purchase":"Sale")}، ${t
 // Writes are not awaited, so they work offline and sync later
 function commit(b){b.commit().catch(e=>alert(L("Not saved")+": "+e.message))}
 
+const same = (a,b) => a.toLowerCase()===b.toLowerCase();
+const field = (id,label,value,extra) => `<label for="${id}">${L(label)}</label><input id="${id}" value="${esc(value)}" ${extra} required>`;
+function itemView(i){
+  if(i.id===editing) return `<form id="edit">${field("en","Item name",i.name,'maxlength="100"')}${field("eq","Quantity",i.qty,'type="number" min="0" step="1"')}${field("eb","Purchase price (each)",i.buy,'type="number" min="0" step="any"')}${field("es","Selling price (each)",i.sell,'type="number" min="0" step="any"')}
+    <div class="acts"><button>${L("Save changes")}</button><button type="button" class="alt" data-cancel="1">${L("Cancel")}</button></div></form>`;
+  return row(esc(i.name),`${i.qty>0?i.qty+" "+L("in stock"):L("Out of stock")}، ${L("added")} ${when(i.at)}`,`${L("Buy")} ${fmt(i.buy)}`)+
+    `<div class="acts"><button class="alt" data-edit="${esc(i.id)}">${L("Edit")}</button><button class="alt" data-del="${esc(i.id)}">${L("Delete")}</button></div>`;
+}
+
 const views = {
   warehouse(){
     const value=items.reduce((s,i)=>s+i.qty*i.buy,0);
     return `<div class="sum">${row(L("Stock value"),L("at purchase price"),fmt(value))}</div>`+
-      (items.map(i=>row(esc(i.name),`${i.qty} ${L("in stock")}، ${L("added")} ${when(i.at)}`,`${L("Buy")} ${fmt(i.buy)}`)).join("")||`<p>${L("No items yet. Use “Add item” in the menu.")}</p>`);
+      (items.map(itemView).join("")||`<p>${L("No items yet. Use “Add item” in the menu.")}</p>`);
   },
   sales(){
     const s=ofMonth().filter(t=>t.type==="sale");
@@ -218,7 +234,7 @@ function status(){
 addEventListener("online",status); addEventListener("offline",status);
 
 $("#burger").onclick=()=>$("#menu").hidden=!$("#menu").hidden;
-$("#tabs").onclick=$("#menu").onclick=e=>{const p=e.target.dataset.p; if(!p)return; page=p; $("#menu").hidden=true; $("#view").innerHTML=""; render(); scrollTo(0,0)};
+$("#tabs").onclick=$("#menu").onclick=e=>{const p=e.target.dataset.p; if(!p)return; page=p; editing=""; $("#menu").hidden=true; $("#view").innerHTML=""; render(); scrollTo(0,0)};
 
 $("#view").addEventListener("change",e=>{
   if(e.target.id==="it"){const i=items.find(i=>i.id===e.target.value); $("#pr").value=i?i.sell:""}
@@ -227,12 +243,22 @@ $("#view").addEventListener("change",e=>{
 
 $("#view").addEventListener("submit",e=>{
   e.preventDefault();
+  if(e.target.id==="edit"){
+    const name=$("#en").value.trim(), i=items.find(i=>i.id===editing);
+    if(!name||!i) return;
+    if(items.some(o=>o.id!==i.id&&same(o.name,name))) return alert(L("Another item has this name."));
+    const w=writeBatch(db);
+    w.update(doc(db,"items",i.id),{name,qty:Number($("#eq").value),buy:Number($("#eb").value),sell:Number($("#es").value)});
+    editing=""; commit(w); $("#view").innerHTML=""; render();
+    return;
+  }
   const b=writeBatch(db), at=Date.now(), t=doc(collection(db,"tx")), q=Number($("#q").value);
   if(e.target.id==="add"){
     const name=$("#n").value.trim(), buy=Number($("#b").value), sell=Number($("#s").value);
     if(!name) return;
-    const id="i_"+encodeURIComponent(name.toLowerCase());
-    const old=items.find(i=>i.id===id);
+    const old=items.find(i=>same(i.name,name));
+    let id=old?.id||"i_"+encodeURIComponent(name.toLowerCase());
+    if(!old&&items.some(i=>i.id===id)) id+="_"+at; // that id belongs to a renamed item
     const have=Math.max(old?.qty||0,0);
     const avg=money((have*(old?.buy||0)+q*buy)/(have+q));
     b.set(doc(db,"items",id),{name,qty:increment(q),buy:avg,sell,at:old?.at||at},{merge:true});
@@ -250,12 +276,20 @@ $("#view").addEventListener("submit",e=>{
 
 $("#view").addEventListener("click",e=>{
   const u=e.target.dataset.undo, x=e.target.dataset.x;
+  const {edit,del,cancel}=e.target.dataset;
+  if(edit||cancel){editing=edit||""; $("#view").innerHTML=""; render()}
+  if(del){
+    const i=items.find(i=>i.id===del);
+    if(i&&confirm(L("Delete this item?")+" "+i.name)){
+      const w=writeBatch(db); w.delete(doc(db,"items",del)); commit(w);
+    }
+  }
   if(u){
     const t=tx.find(t=>t.id===u);
     if(t&&confirm(L("Undo this sale?")+" "+t.name)){
       const b=writeBatch(db);
       b.delete(doc(db,"tx",u));
-      b.update(doc(db,"items",t.itemId),{qty:increment(t.qty)});
+      if(items.some(i=>i.id===t.itemId)) b.update(doc(db,"items",t.itemId),{qty:increment(t.qty)});
       commit(b);
     }
   }
