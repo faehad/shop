@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#081222">
 <title>Shop Accounts</title>
-<link rel="stylesheet" crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&family=Saira:ital,wght@1,700&display=swap">
+<link rel="stylesheet" crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&family=Manrope:wght@400;600;800&family=Saira:ital,wght@1,700&display=swap">
 <style>
-:root{--k:#081222;--p:#111c2e;--g:#ffb414;--w:#fff;--m:#c3ccda;--l:#27364f;--h:Saira,system-ui,sans-serif}
+:root{--k:#081222;--p:#111c2e;--g:#ffb414;--w:#fff;--m:#c3ccda;--l:#27364f;--h:Saira,Vazirmatn,system-ui,sans-serif}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:radial-gradient(circle at 95% 35%,#2c2c24,transparent 55%),var(--k);background-attachment:fixed;color:var(--w);font:16px/1.6 Manrope,system-ui,sans-serif}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 95% 35%,#2c2c24,transparent 55%),var(--k);background-attachment:fixed;color:var(--w);font:16px/1.6 Manrope,Vazirmatn,system-ui,sans-serif}
 body::before{content:"";position:fixed;left:-50%;right:-50%;bottom:0;height:40vh;z-index:-1;pointer-events:none;background:repeating-linear-gradient(90deg,#6f93c430 0 1px,transparent 1px 70px),repeating-linear-gradient(#6f93c430 0 1px,transparent 1px 44px);transform:perspective(300px) rotateX(55deg);transform-origin:bottom}
 header{position:sticky;top:8px;z-index:2;display:flex;justify-content:space-between;align-items:center;margin:8px;padding:10px 16px;background:#0d182af2;border:1px solid var(--l);border-radius:18px;box-shadow:0 10px 30px #0008}
 h1,h2{font-family:var(--h);font-style:italic;font-weight:700}
@@ -25,13 +25,15 @@ button.alt{background:none;color:var(--g);box-shadow:none}
 #tabs button,#menu button{background:var(--p);color:var(--w);border-color:var(--l);box-shadow:none;white-space:nowrap}
 #tabs button.on,#menu button.on{background:linear-gradient(100deg,#ffbb1c,#ffa600);color:#0b1424;box-shadow:0 0 18px #ffb41466}
 #menu{position:fixed;right:8px;top:82px;z-index:3;display:grid;gap:6px;min-width:210px;padding:8px;background:#0d182a;border:1px solid var(--l);border-radius:18px;box-shadow:0 14px 40px #000a}
-#menu button{text-align:left}
+#menu button{text-align:start}
+.top{display:flex;gap:8px}.top button{padding:8px 14px}
+[dir=rtl] h2{font-style:normal}
 main{max-width:720px;margin:auto;padding:8px 16px 40px}
 label{display:block;margin:12px 0 4px;color:var(--m)}
 input,select{width:100%;background:var(--p);color:var(--w);border:1px solid var(--l);border-radius:12px;padding:12px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 0;padding:12px 16px;background:#111c2ee0;border:1px solid var(--l);border-radius:14px}
 .row small{display:block;color:var(--m)}
-.row b{color:var(--g);text-align:right}
+.row b{color:var(--g);text-align:end}
 .sum{margin:14px 0}
 .acts{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
 [hidden]{display:none!important}
@@ -39,9 +41,9 @@ input,select{width:100%;background:var(--p);color:var(--w);border:1px solid var(
 </style>
 </head>
 <body>
-<header>
+<header dir="ltr">
   <div><h1>Shop Accounts</h1><span id="net"></span></div>
-  <button id="burger" aria-label="Menu" hidden>☰</button>
+  <div class="top"><button id="lang" class="alt"></button><button id="burger" aria-label="Menu" hidden>☰</button></div>
 </header>
 <nav id="menu" hidden></nav>
 <nav id="tabs"></nav>
@@ -68,6 +70,77 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
 
+const KU={
+"Shop Accounts":"حساباتێن دوکانێ",
+"Warehouse":"کۆگەهـ",
+"Sales":"فرۆتن",
+"History":"تۆمار",
+"Backup":"پاشەکەفتکرن",
+"Add item":"زێدەکرنا کەلوپەلی",
+"IQD":"دینار",
+"Stock value":"بهایێ کۆگەهێ",
+"at purchase price":"ب بهایێ کڕینێ",
+"No items yet. Use “Add item” in the menu.":"هێشتا چ کەلوپەل نینن. «زێدەکرنا کەلوپەلی» بکاربینە.",
+"in stock":"د کۆگەهێ دا",
+"added":"هاتە زێدەکرن",
+"Buy":"کڕین",
+"Item":"کەلوپەل",
+"Choose an item":"کەلوپەلەکی هەلبژێرە",
+"left":"مایە",
+"Quantity":"هژمار",
+"Selling price (each)":"بهایێ فرۆتنێ (هەر دانەیەک)",
+"Record sale":"فرۆتنێ تۆمار بکە",
+"Sold this month":"فرۆتنێن ڤێ هەیڤێ",
+"No sales this month.":"د ڤێ هەیڤێ دا چ فرۆتن نینن.",
+"Undo sale":"فرۆتنێ هەلوەشینە",
+"No transactions yet.":"هێشتا چ تۆمار نینن.",
+"Item name":"ناڤێ کەلوپەلی",
+"Purchase price (each)":"بهایێ کڕینێ (هەر دانەیەک)",
+"Registration date is saved automatically.":"ڕێکەفتا تۆمارکرنێ ب خۆ دهێتە پاراستن.",
+"Save item":"کەلوپەلی پاشەکەفت بکە",
+"Month":"هەیڤ",
+"Report for":"ڕاپۆرتا",
+"Purchases":"کڕین",
+"Profit on sales":"قازانج ژ فرۆتنێ",
+"Save as PDF":"وەک PDF پاشەکەفت بکە",
+"Download JSON":"JSON داگرە",
+"Download CSV":"CSV داگرە",
+"Back up to Google Drive":"ل Google Drive پاشەکەفت بکە",
+"Sign out":"دەرکەفتن",
+"Purchase":"کڕین",
+"Sale":"فرۆتن",
+"Online":"ب ئینتەرنێت",
+"Offline":"بێ ئینتەرنێت",
+"waiting to sync":"چاڤەڕێی هەماهەنگیێ",
+"Owner sign in":"چوونا ژوور یا خودانی",
+"Sign in with Google":"ب Google بچە ژوور",
+"Saved":"هاتە پاشەکەفتکرن",
+"In stock":"د کۆگەهێ دا",
+"Undo this sale?":"ئەڤ فرۆتنە بهێتە هەلوەشاندن؟",
+"Sign out? You need internet to sign in again.":"دەردکەڤی؟ بۆ چوونا ژوور دووبارە ئینتەرنێت دڤێت.",
+"Google Drive backup needs internet.":"بۆ پاشەکەفتکرنێ ل Google Drive ئینتەرنێت دڤێت.",
+"Backup saved to Google Drive.":"ل Google Drive هاتە پاشەکەفتکرن.",
+"Backup failed":"پاشەکەفتکرن سەرنەکەفت",
+"Not saved":"نەهاتە پاشەکەفتکرن",
+"Sign in failed":"چوونا ژوور سەرنەکەفت",
+"is not allowed to use this shop.":"ڕێ پێ نەهاتیە دان ڤێ دوکانێ بکاربینیت.",
+"Loading…":"چاڤەڕێ بە…",
+"Date":"ڕێکەفت",
+"Type":"جۆر",
+"Unit price":"بهایێ دانەیەکێ",
+"Unit cost":"تێچوونا دانەیەکێ",
+"Total":"کۆم"
+};
+let lang="ku";
+try{lang=localStorage.getItem("lang")||"ku"}catch{}
+const L = s => lang==="ku"&&KU[s]||s;
+function applyLang(){
+  const rtl=lang==="ku";
+  document.documentElement.lang=rtl?"ku":"en";
+  document.body.dir=rtl?"rtl":"ltr";
+  document.querySelector("h1").textContent=L("Shop Accounts");
+  document.querySelector("#lang").textContent=rtl?"English":"کوردی";
+}
 const $ = s => document.querySelector(s);
 const PAGES = {warehouse:"Warehouse",sales:"Sales",history:"History",backup:"Backup",add:"Add item"};
 let items=[], tx=[], page="warehouse", stops=[], pending={}, month=ym(Date.now()), denied="";
@@ -75,7 +148,7 @@ let items=[], tx=[], page="warehouse", stops=[], pending={}, month=ym(Date.now()
 function ym(t){const d=new Date(t);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")}
 const when = t => new Date(t).toLocaleString("en-GB");
 const money = n => Math.round(n*100)/100;
-const fmt = n => money(n).toLocaleString("en-US")+" "+CUR;
+const fmt = n => money(n).toLocaleString("en-US")+" "+L(CUR);
 const esc = s => String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const row = (a,sub,b) => `<div class="row"><div>${a}<small>${sub}</small></div><b>${b}</b></div>`;
 
@@ -88,42 +161,42 @@ function totals(list){
   return {bought:money(bought),sold:money(sold),profit:money(profit)};
 }
 const ofMonth = () => tx.filter(t=>ym(t.at)===month);
-const txRow = t => row(esc(t.name),`${t.type==="buy"?"Purchase":"Sale"}, ${t.qty} × ${fmt(t.price)}, ${when(t.at)}`,fmt(t.qty*t.price));
+const txRow = t => row(esc(t.name),`${L(t.type==="buy"?"Purchase":"Sale")}، ${t.qty} × ${fmt(t.price)}, ${when(t.at)}`,fmt(t.qty*t.price));
 
 // Writes are not awaited, so they work offline and sync later
-function commit(b){b.commit().catch(e=>alert("Not saved: "+e.message))}
+function commit(b){b.commit().catch(e=>alert(L("Not saved")+": "+e.message))}
 
 const views = {
   warehouse(){
     const value=items.reduce((s,i)=>s+i.qty*i.buy,0);
-    return `<div class="sum">${row("Stock value","at purchase price",fmt(value))}</div>`+
-      (items.map(i=>row(esc(i.name),`${i.qty} in stock, added ${when(i.at)}`,`Buy ${fmt(i.buy)}`)).join("")||"<p>No items yet. Use “Add item” in the menu.</p>");
+    return `<div class="sum">${row(L("Stock value"),L("at purchase price"),fmt(value))}</div>`+
+      (items.map(i=>row(esc(i.name),`${i.qty} ${L("in stock")}، ${L("added")} ${when(i.at)}`,`${L("Buy")} ${fmt(i.buy)}`)).join("")||`<p>${L("No items yet. Use “Add item” in the menu.")}</p>`);
   },
   sales(){
     const s=ofMonth().filter(t=>t.type==="sale");
     return `<form id="sell">
-      <label for="it">Item</label><select id="it" required><option value="">Choose an item</option>${items.filter(i=>i.qty>0).map(i=>`<option value="${esc(i.id)}">${esc(i.name)} (${i.qty} left)</option>`).join("")}</select>
-      <label for="q">Quantity</label><input id="q" type="number" min="1" step="1" required>
-      <label for="pr">Selling price (each)</label><input id="pr" type="number" min="0" step="any" required>
-      <div class="acts"><button>Record sale</button></div></form>
-      <h2>Sold this month</h2>${s.map(t=>txRow(t)+`<div class="acts"><button class="alt" data-undo="${t.id}">Undo sale</button></div>`).join("")||"<p>No sales this month.</p>"}`;
+      <label for="it">${L("Item")}</label><select id="it" required><option value="">${L("Choose an item")}</option>${items.filter(i=>i.qty>0).map(i=>`<option value="${esc(i.id)}">${esc(i.name)} (${i.qty} ${L("left")})</option>`).join("")}</select>
+      <label for="q">${L("Quantity")}</label><input id="q" type="number" min="1" step="1" required>
+      <label for="pr">${L("Selling price (each)")}</label><input id="pr" type="number" min="0" step="any" required>
+      <div class="acts"><button>${L("Record sale")}</button></div></form>
+      <h2>${L("Sold this month")}</h2>${s.map(t=>txRow(t)+`<div class="acts"><button class="alt" data-undo="${t.id}">${L("Undo sale")}</button></div>`).join("")||`<p>${L("No sales this month.")}</p>`}`;
   },
-  history(){return tx.map(txRow).join("")||"<p>No transactions yet.</p>"},
+  history(){return tx.map(txRow).join("")||`<p>${L("No transactions yet.")}</p>`},
   add(){
     return `<form id="add">
-      <label for="n">Item name</label><input id="n" maxlength="100" required>
-      <label for="q">Quantity</label><input id="q" type="number" min="1" step="1" required>
-      <label for="b">Purchase price (each)</label><input id="b" type="number" min="0" step="any" required>
-      <label for="s">Selling price (each)</label><input id="s" type="number" min="0" step="any" required>
-      <p>Registration date is saved automatically.</p><button>Save item</button></form>`;
+      <label for="n">${L("Item name")}</label><input id="n" maxlength="100" required>
+      <label for="q">${L("Quantity")}</label><input id="q" type="number" min="1" step="1" required>
+      <label for="b">${L("Purchase price (each)")}</label><input id="b" type="number" min="0" step="any" required>
+      <label for="s">${L("Selling price (each)")}</label><input id="s" type="number" min="0" step="any" required>
+      <p>${L("Registration date is saved automatically.")}</p><button>${L("Save item")}</button></form>`;
   },
   backup(){
     const list=ofMonth(), t=totals(list);
-    return `<label for="mo">Month</label><input id="mo" type="month" value="${month}">
-      <p>Report for ${month}</p><div class="sum">${row("Purchases","",fmt(t.bought))}${row("Sales","",fmt(t.sold))}${row("Profit on sales","",fmt(t.profit))}</div>
-      <div class="acts"><button data-x="pdf">Save as PDF</button><button data-x="json">Download JSON</button><button data-x="csv">Download CSV</button><button data-x="drive">Back up to Google Drive</button></div>
+    return `<label for="mo">${L("Month")}</label><input id="mo" type="month" value="${month}">
+      <p>${L("Report for")} ${month}</p><div class="sum">${row(L("Purchases"),"",fmt(t.bought))}${row(L("Sales"),"",fmt(t.sold))}${row(L("Profit on sales"),"",fmt(t.profit))}</div>
+      <div class="acts"><button data-x="pdf">${L("Save as PDF")}</button><button data-x="json">${L("Download JSON")}</button><button data-x="csv">${L("Download CSV")}</button><button data-x="drive">${L("Back up to Google Drive")}</button></div>
       ${list.map(txRow).join("")}
-      <div class="acts"><button class="alt" data-x="out">Sign out</button></div>`;
+      <div class="acts"><button class="alt" data-x="out">${L("Sign out")}</button></div>`;
   }
 };
 
@@ -132,14 +205,14 @@ function render(){
   // keep what the owner is typing when synced data arrives
   const keep=[...document.querySelectorAll("#view form :is(input,select)")].map(e=>[e.id,e.value]);
   const focus=document.activeElement?.id;
-  $("#view").innerHTML=`<h2>${PAGES[page]}</h2>`+views[page]();
+  $("#view").innerHTML=`<h2>${L(PAGES[page])}</h2>`+views[page]();
   for(const [id,v] of keep){const e=document.getElementById(id); if(e) e.value=v}
   if(focus) document.getElementById(focus)?.focus();
-  $("#tabs").innerHTML=$("#menu").innerHTML=Object.entries(PAGES).map(([k,v])=>`<button data-p="${k}" class="${k===page?"on":""}">${v}</button>`).join("");
+  $("#tabs").innerHTML=$("#menu").innerHTML=Object.entries(PAGES).map(([k,v])=>`<button data-p="${k}" class="${k===page?"on":""}">${L(v)}</button>`).join("");
 }
 function status(){
   const wait=Object.values(pending).some(Boolean);
-  $("#net").textContent=(navigator.onLine?"Online":"Offline")+(wait?", waiting to sync":"");
+  $("#net").textContent=L(navigator.onLine?"Online":"Offline")+(wait?"، "+L("waiting to sync"):"");
 }
 addEventListener("online",status); addEventListener("offline",status);
 
@@ -166,19 +239,19 @@ $("#view").addEventListener("submit",e=>{
   } else {
     const i=items.find(i=>i.id===$("#it").value);
     if(!i) return;
-    if(q>i.qty) return alert("Only "+i.qty+" in stock.");
+    if(q>i.qty) return alert(L("In stock")+": "+i.qty);
     b.update(doc(db,"items",i.id),{qty:increment(-q)});
     b.set(t,{type:"sale",itemId:i.id,name:i.name,qty:q,price:Number($("#pr").value),cost:i.buy,at});
   }
   e.target.reset(); commit(b);
-  alert("Saved");
+  alert(L("Saved"));
 });
 
 $("#view").addEventListener("click",e=>{
   const u=e.target.dataset.undo, x=e.target.dataset.x;
   if(u){
     const t=tx.find(t=>t.id===u);
-    if(t&&confirm("Undo this sale of "+t.name+"?")){
+    if(t&&confirm(L("Undo this sale?")+" "+t.name)){
       const b=writeBatch(db);
       b.delete(doc(db,"tx",u));
       b.update(doc(db,"items",t.itemId),{qty:increment(t.qty)});
@@ -189,14 +262,14 @@ $("#view").addEventListener("click",e=>{
   if(x==="json") download("json",toJSON(),"application/json");
   if(x==="csv") download("csv",toCSV(),"text/csv");
   if(x==="drive") drive();
-  if(x==="out"&&confirm("Sign out? You need internet to sign in again.")) signOut(auth);
+  if(x==="out"&&confirm(L("Sign out? You need internet to sign in again."))) signOut(auth);
 });
 
 const toJSON = () => JSON.stringify({month,currency:CUR,totals:totals(ofMonth()),transactions:ofMonth(),currentStock:items},null,2);
 function toCSV(){
   const cell=v=>{v=String(v??""); if(/^[=+\-@]/.test(v)) v="'"+v; return '"'+v.replace(/"/g,'""')+'"'};
-  const rows=[["Date","Type","Item","Quantity","Unit price","Unit cost","Total"],
-    ...ofMonth().map(t=>[when(t.at),t.type==="buy"?"Purchase":"Sale",t.name,t.qty,t.price,t.cost??t.price,money(t.qty*t.price)])];
+  const rows=[["Date","Type","Item","Quantity","Unit price","Unit cost","Total"].map(L),
+    ...ofMonth().map(t=>[when(t.at),L(t.type==="buy"?"Purchase":"Sale"),t.name,t.qty,t.price,t.cost??t.price,money(t.qty*t.price)])];
   return "\ufeff"+rows.map(r=>r.map(cell).join(",")).join("\r\n");
 }
 function download(ext,text,type){
@@ -206,7 +279,7 @@ function download(ext,text,type){
   setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
 async function drive(){
-  if(!navigator.onLine) return alert("Google Drive backup needs internet.");
+  if(!navigator.onLine) return alert(L("Google Drive backup needs internet."));
   try{
     const p=new GoogleAuthProvider(); p.addScope("https://www.googleapis.com/auth/drive.file");
     const res=await reauthenticateWithPopup(auth.currentUser,p);
@@ -218,15 +291,23 @@ async function drive(){
       const r=await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart",{method:"POST",headers:{Authorization:"Bearer "+token},body});
       if(!r.ok) throw new Error("Drive error "+r.status);
     }
-    alert("Backup saved to Google Drive.");
-  }catch(err){alert("Backup failed: "+err.message)}
+    alert(L("Backup saved to Google Drive."));
+  }catch(err){alert(L("Backup failed")+": "+err.message)}
 }
 
 function showLogin(){
   $("#burger").hidden=true; $("#menu").hidden=true; $("#tabs").innerHTML="";
-  $("#view").innerHTML=`<h2>Owner sign in</h2><p>${denied}</p><button id="in">Sign in with Google</button>`;
-  $("#in").onclick=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(e=>alert("Sign in failed: "+e.message));
+  $("#view").innerHTML=`<h2>${L("Owner sign in")}</h2><p>${denied}</p><button id="in">${L("Sign in with Google")}</button>`;
+  $("#in").onclick=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(e=>alert(L("Sign in failed")+": "+e.message));
 }
+
+$("#lang").onclick=()=>{
+  lang=lang==="ku"?"en":"ku";
+  try{localStorage.setItem("lang",lang)}catch{}
+  applyLang(); status();
+  auth.currentUser?render():showLogin();
+};
+applyLang();
 
 onAuthStateChanged(auth,user=>{
   stops.forEach(f=>f()); stops=[]; items=[]; tx=[]; pending={};
@@ -238,10 +319,10 @@ onAuthStateChanged(auth,user=>{
     status();
     if(snap.docChanges().length||!$("#view h2")) render();
   },err=>{
-    if(err.code==="permission-denied"){denied=esc(user.email)+" is not allowed to use this shop."; signOut(auth)}
+    if(err.code==="permission-denied"){denied=esc(user.email)+" "+L("is not allowed to use this shop."); signOut(auth)}
     else alert(err.message);
   }));
-  $("#view").innerHTML="Loading…";
+  $("#view").innerHTML=L("Loading…");
   watch("items",d=>items=d.sort((a,b)=>a.name.localeCompare(b.name)));
   watch("tx",d=>tx=d.sort((a,b)=>b.at-a.at));
   render(); status();
