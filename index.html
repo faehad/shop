@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#000000">
+<title>Shop Accounts</title>
+<style>
+:root{--k:#000;--p:#141210;--g:#e5b32a;--w:#fff;--m:#b9b2a3;--l:#4a3c14}
+*{box-sizing:border-box}
+body{margin:0;background:var(--k);color:var(--w);font:16px/1.5 system-ui,sans-serif}
+header{position:sticky;top:0;background:var(--k);border-bottom:3px double var(--g);display:flex;justify-content:space-between;align-items:center;padding:10px 16px;z-index:2}
+h1{margin:0;font:700 1.4rem Georgia,serif;color:var(--g)}
+#net{font-size:.8rem;color:var(--m)}
+nav{position:fixed;right:8px;top:62px;background:var(--p);border:1px solid var(--g);z-index:3;min-width:200px}
+nav button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--l);background:none;color:var(--w);padding:12px 16px}
+nav button.on{background:var(--g);color:var(--k)}
+main{max-width:720px;margin:auto;padding:16px}
+h2{color:var(--g);font-family:Georgia,serif;margin:8px 0}
+button,input,select{font:inherit}
+button{background:var(--g);color:var(--k);border:1px solid var(--g);border-radius:4px;padding:10px 16px;font-weight:600;cursor:pointer}
+button.alt{background:none;color:var(--g)}
+:focus-visible{outline:2px solid var(--w)}
+label{display:block;margin:12px 0 4px;color:var(--m)}
+input,select{width:100%;background:var(--p);color:var(--w);border:1px solid var(--l);border-radius:4px;padding:10px}
+.row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--l)}
+.row small{display:block;color:var(--m)}
+.row b{color:var(--g);text-align:right}
+.sum{border:1px solid var(--g);padding:4px 14px;margin:14px 0}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+[hidden]{display:none!important}
+@media print{:root{--k:#fff;--p:#fff;--w:#000;--m:#333;--g:#6b5000;--l:#ccc}header,nav,.acts,label,input{display:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Shop Accounts</h1><span id="net"></span></div>
+  <button id="burger" aria-label="Menu" hidden>☰</button>
+</header>
+<nav id="menu" hidden></nav>
+<main id="view">Loading…</main>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,reauthenticateWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,onSnapshot,writeBatch,increment} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+// 1. Paste your Firebase web config here
+const firebaseConfig = {
+  apiKey: "AIzaSyClbZpvh-xpLFCehU2BePlCJnWRFyIvbus",
+  authDomain: "my-shop-812f3.firebaseapp.com",
+  projectId: "my-shop-812f3",
+  storageBucket: "my-shop-812f3.firebasestorage.app",
+  messagingSenderId: "564453821004",
+  appId: "1:564453821004:web:898e79d811050f46cb42e9",
+  measurementId: "G-WJ3M9HD14V"
+};
+const CUR = "IQD";
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
+
+const $ = s => document.querySelector(s);
+const PAGES = {warehouse:"Warehouse",sales:"Sales",history:"History",backup:"Backup",add:"Add item"};
+let items=[], tx=[], page="warehouse", stops=[], pending={}, month=ym(Date.now()), denied="";
+
+function ym(t){const d=new Date(t);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")}
+const when = t => new Date(t).toLocaleString("en-GB");
+const money = n => Math.round(n*100)/100;
+const fmt = n => money(n).toLocaleString("en-US")+" "+CUR;
+const esc = s => String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const row = (a,sub,b) => `<div class="row"><div>${a}<small>${sub}</small></div><b>${b}</b></div>`;
+
+function totals(list){
+  let bought=0,sold=0,profit=0;
+  for(const t of list){
+    if(t.type==="buy") bought+=t.qty*t.price;
+    else {sold+=t.qty*t.price; profit+=t.qty*(t.price-t.cost)}
+  }
+  return {bought:money(bought),sold:money(sold),profit:money(profit)};
+}
+const ofMonth = () => tx.filter(t=>ym(t.at)===month);
+const txRow = t => row(esc(t.name),`${t.type==="buy"?"Purchase":"Sale"}, ${t.qty} × ${fmt(t.price)}, ${when(t.at)}`,fmt(t.qty*t.price));
+
+// Writes are not awaited, so they work offline and sync later
+function commit(b){b.commit().catch(e=>alert("Not saved: "+e.message))}
+
+const views = {
+  warehouse(){
+    const value=items.reduce((s,i)=>s+i.qty*i.buy,0);
+    return `<div class="sum">${row("Stock value","at purchase price",fmt(value))}</div>`+
+      (items.map(i=>row(esc(i.name),`${i.qty} in stock, added ${when(i.at)}`,`Buy ${fmt(i.buy)}`)).join("")||"<p>No items yet. Use “Add item” in the menu.</p>");
+  },
+  sales(){
+    const s=ofMonth().filter(t=>t.type==="sale");
+    return `<form id="sell">
+      <label for="it">Item</label><select id="it" required><option value="">Choose an item</option>${items.filter(i=>i.qty>0).map(i=>`<option value="${esc(i.id)}">${esc(i.name)} (${i.qty} left)</option>`).join("")}</select>
+      <label for="q">Quantity</label><input id="q" type="number" min="1" step="1" required>
+      <label for="pr">Selling price (each)</label><input id="pr" type="number" min="0" step="any" required>
+      <div class="acts"><button>Record sale</button></div></form>
+      <h2>Sold this month</h2>${s.map(t=>txRow(t)+`<div class="acts"><button class="alt" data-undo="${t.id}">Undo sale</button></div>`).join("")||"<p>No sales this month.</p>"}`;
+  },
+  history(){return tx.map(txRow).join("")||"<p>No transactions yet.</p>"},
+  add(){
+    return `<form id="add">
+      <label for="n">Item name</label><input id="n" maxlength="100" required>
+      <label for="q">Quantity</label><input id="q" type="number" min="1" step="1" required>
+      <label for="b">Purchase price (each)</label><input id="b" type="number" min="0" step="any" required>
+      <label for="s">Selling price (each)</label><input id="s" type="number" min="0" step="any" required>
+      <p>Registration date is saved automatically.</p><button>Save item</button></form>`;
+  },
+  backup(){
+    const list=ofMonth(), t=totals(list);
+    return `<label for="mo">Month</label><input id="mo" type="month" value="${month}">
+      <p>Report for ${month}</p><div class="sum">${row("Purchases","",fmt(t.bought))}${row("Sales","",fmt(t.sold))}${row("Profit on sales","",fmt(t.profit))}</div>
+      <div class="acts"><button data-x="pdf">Save as PDF</button><button data-x="json">Download JSON</button><button data-x="csv">Download CSV</button><button data-x="drive">Back up to Google Drive</button></div>
+      ${list.map(txRow).join("")}
+      <div class="acts"><button class="alt" data-x="out">Sign out</button></div>`;
+  }
+};
+
+function render(){
+  if(!auth.currentUser) return;
+  // keep what the owner is typing when synced data arrives
+  const keep=[...document.querySelectorAll("#view form :is(input,select)")].map(e=>[e.id,e.value]);
+  const focus=document.activeElement?.id;
+  $("#view").innerHTML=`<h2>${PAGES[page]}</h2>`+views[page]();
+  for(const [id,v] of keep){const e=document.getElementById(id); if(e) e.value=v}
+  if(focus) document.getElementById(focus)?.focus();
+  $("#menu").innerHTML=Object.entries(PAGES).map(([k,v])=>`<button data-p="${k}" class="${k===page?"on":""}">${v}</button>`).join("");
+}
+function status(){
+  const wait=Object.values(pending).some(Boolean);
+  $("#net").textContent=(navigator.onLine?"Online":"Offline")+(wait?", waiting to sync":"");
+}
+addEventListener("online",status); addEventListener("offline",status);
+
+$("#burger").onclick=()=>$("#menu").hidden=!$("#menu").hidden;
+$("#menu").onclick=e=>{const p=e.target.dataset.p; if(!p)return; page=p; $("#menu").hidden=true; $("#view").innerHTML=""; render(); scrollTo(0,0)};
+
+$("#view").addEventListener("change",e=>{
+  if(e.target.id==="it"){const i=items.find(i=>i.id===e.target.value); $("#pr").value=i?i.sell:""}
+  if(e.target.id==="mo"&&e.target.value){month=e.target.value; render()}
+});
+
+$("#view").addEventListener("submit",e=>{
+  e.preventDefault();
+  const b=writeBatch(db), at=Date.now(), t=doc(collection(db,"tx")), q=Number($("#q").value);
+  if(e.target.id==="add"){
+    const name=$("#n").value.trim(), buy=Number($("#b").value), sell=Number($("#s").value);
+    if(!name) return;
+    const id="i_"+encodeURIComponent(name.toLowerCase());
+    const old=items.find(i=>i.id===id);
+    const have=Math.max(old?.qty||0,0);
+    const avg=money((have*(old?.buy||0)+q*buy)/(have+q));
+    b.set(doc(db,"items",id),{name,qty:increment(q),buy:avg,sell,at:old?.at||at},{merge:true});
+    b.set(t,{type:"buy",itemId:id,name,qty:q,price:buy,at});
+  } else {
+    const i=items.find(i=>i.id===$("#it").value);
+    if(!i) return;
+    if(q>i.qty) return alert("Only "+i.qty+" in stock.");
+    b.update(doc(db,"items",i.id),{qty:increment(-q)});
+    b.set(t,{type:"sale",itemId:i.id,name:i.name,qty:q,price:Number($("#pr").value),cost:i.buy,at});
+  }
+  e.target.reset(); commit(b);
+  alert("Saved");
+});
+
+$("#view").addEventListener("click",e=>{
+  const u=e.target.dataset.undo, x=e.target.dataset.x;
+  if(u){
+    const t=tx.find(t=>t.id===u);
+    if(t&&confirm("Undo this sale of "+t.name+"?")){
+      const b=writeBatch(db);
+      b.delete(doc(db,"tx",u));
+      b.update(doc(db,"items",t.itemId),{qty:increment(t.qty)});
+      commit(b);
+    }
+  }
+  if(x==="pdf") print();
+  if(x==="json") download("json",toJSON(),"application/json");
+  if(x==="csv") download("csv",toCSV(),"text/csv");
+  if(x==="drive") drive();
+  if(x==="out"&&confirm("Sign out? You need internet to sign in again.")) signOut(auth);
+});
+
+const toJSON = () => JSON.stringify({month,currency:CUR,totals:totals(ofMonth()),transactions:ofMonth(),currentStock:items},null,2);
+function toCSV(){
+  const cell=v=>{v=String(v??""); if(/^[=+\-@]/.test(v)) v="'"+v; return '"'+v.replace(/"/g,'""')+'"'};
+  const rows=[["Date","Type","Item","Quantity","Unit price","Unit cost","Total"],
+    ...ofMonth().map(t=>[when(t.at),t.type==="buy"?"Purchase":"Sale",t.name,t.qty,t.price,t.cost??t.price,money(t.qty*t.price)])];
+  return "\ufeff"+rows.map(r=>r.map(cell).join(",")).join("\r\n");
+}
+function download(ext,text,type){
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([text],{type}));
+  a.download=`shop-${month}.${ext}`; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+async function drive(){
+  if(!navigator.onLine) return alert("Google Drive backup needs internet.");
+  try{
+    const p=new GoogleAuthProvider(); p.addScope("https://www.googleapis.com/auth/drive.file");
+    const res=await reauthenticateWithPopup(auth.currentUser,p);
+    const token=GoogleAuthProvider.credentialFromResult(res).accessToken;
+    for(const [ext,text,type] of [["json",toJSON(),"application/json"],["csv",toCSV(),"text/csv"]]){
+      const body=new FormData();
+      body.append("metadata",new Blob([JSON.stringify({name:`shop-${month}.${ext}`})],{type:"application/json"}));
+      body.append("file",new Blob([text],{type}));
+      const r=await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart",{method:"POST",headers:{Authorization:"Bearer "+token},body});
+      if(!r.ok) throw new Error("Drive error "+r.status);
+    }
+    alert("Backup saved to Google Drive.");
+  }catch(err){alert("Backup failed: "+err.message)}
+}
+
+function showLogin(){
+  $("#burger").hidden=true; $("#menu").hidden=true;
+  $("#view").innerHTML=`<h2>Owner sign in</h2><p>${denied}</p><button id="in">Sign in with Google</button>`;
+  $("#in").onclick=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(e=>alert("Sign in failed: "+e.message));
+}
+
+onAuthStateChanged(auth,user=>{
+  stops.forEach(f=>f()); stops=[]; items=[]; tx=[]; pending={};
+  if(!user) return showLogin();
+  denied=""; $("#burger").hidden=false;
+  const watch=(name,set)=>stops.push(onSnapshot(collection(db,name),{includeMetadataChanges:true},snap=>{
+    set(snap.docs.map(d=>({id:d.id,...d.data()})));
+    pending[name]=snap.metadata.hasPendingWrites;
+    status();
+    if(snap.docChanges().length||!$("#view h2")) render();
+  },err=>{
+    if(err.code==="permission-denied"){denied=esc(user.email)+" is not allowed to use this shop."; signOut(auth)}
+    else alert(err.message);
+  }));
+  $("#view").innerHTML="Loading…";
+  watch("items",d=>items=d.sort((a,b)=>a.name.localeCompare(b.name)));
+  watch("tx",d=>tx=d.sort((a,b)=>b.at-a.at));
+  render(); status();
+});
+
+if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
