@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#081222">
 <title>Shop Accounts</title>
-<link rel="stylesheet" crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&family=Manrope:wght@400;600;800&family=Saira:ital,wght@1,700&display=swap">
+<link rel="stylesheet" crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@500;700&family=Manrope:wght@400;600;800&family=Saira:ital,wght@1,700&display=swap">
 <style>
-:root{--k:#081222;--p:#111c2e;--g:#ffb414;--w:#fff;--m:#c3ccda;--l:#27364f;--h:Saira,Vazirmatn,system-ui,sans-serif}
+:root{--k:#081222;--p:#111c2e;--g:#ffb414;--w:#fff;--m:#c3ccda;--l:#27364f;--h:Saira,"Noto Naskh Arabic",system-ui,sans-serif}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:radial-gradient(circle at 95% 35%,#2c2c24,transparent 55%),var(--k);background-attachment:fixed;color:var(--w);font:16px/1.6 Manrope,Vazirmatn,system-ui,sans-serif}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 95% 35%,#2c2c24,transparent 55%),var(--k);background-attachment:fixed;color:var(--w);font:16px/1.6 Manrope,"Noto Naskh Arabic",system-ui,sans-serif}
 body::before{content:"";position:fixed;left:-50%;right:-50%;bottom:0;height:40vh;z-index:-1;pointer-events:none;background:repeating-linear-gradient(90deg,#6f93c430 0 1px,transparent 1px 70px),repeating-linear-gradient(#6f93c430 0 1px,transparent 1px 44px);transform:perspective(300px) rotateX(55deg);transform-origin:bottom}
 header{position:sticky;top:8px;z-index:2;display:flex;justify-content:space-between;align-items:center;margin:8px;padding:10px 16px;background:#0d182af2;border:1px solid var(--l);border-radius:18px;box-shadow:0 10px 30px #0008}
 h1,h2{font-family:var(--h);font-style:italic;font-weight:700}
@@ -27,7 +27,8 @@ button.alt{background:none;color:var(--g);box-shadow:none}
 #menu{position:fixed;right:8px;top:82px;z-index:3;display:grid;gap:6px;min-width:210px;padding:8px;background:#0d182a;border:1px solid var(--l);border-radius:18px;box-shadow:0 14px 40px #000a}
 #menu button{text-align:start}
 .top{display:flex;gap:8px}.top button{padding:8px 14px}
-[dir=rtl] h2{font-style:normal}
+body[dir=rtl]{font-family:"Noto Naskh Arabic",serif;font-size:17px;font-weight:500}
+[dir=rtl] :is(h1,h2,button){font-family:"Noto Naskh Arabic",serif;font-style:normal;font-weight:700}
 main{max-width:720px;margin:auto;padding:8px 16px 40px}
 label{display:block;margin:12px 0 4px;color:var(--m)}
 input,select{width:100%;background:var(--p);color:var(--w);border:1px solid var(--l);border-radius:12px;padding:12px}
