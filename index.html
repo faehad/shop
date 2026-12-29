@@ -21,11 +21,9 @@ button,input,select{font:inherit}
 button{background:linear-gradient(100deg,#ffbb1c,#ffa600);color:#0b1424;border:1px solid var(--g);border-radius:14px;padding:11px 22px;font-weight:800;cursor:pointer;box-shadow:0 0 22px #ffb41455}
 button.alt{background:none;color:var(--g);box-shadow:none}
 :focus-visible{outline:2px solid var(--w);outline-offset:2px}
-#tabs{display:flex;gap:8px;overflow-x:auto;max-width:720px;margin:auto;padding:10px 16px}
-#tabs button,#menu button{background:var(--p);color:var(--w);border-color:var(--l);box-shadow:none;white-space:nowrap}
-#tabs button.on,#menu button.on{background:linear-gradient(100deg,#ffbb1c,#ffa600);color:#0b1424;box-shadow:0 0 18px #ffb41466}
-#menu{position:fixed;right:8px;top:82px;z-index:3;display:grid;gap:6px;min-width:210px;padding:8px;background:#0d182a;border:1px solid var(--l);border-radius:18px;box-shadow:0 14px 40px #000a}
-#menu button{text-align:start}
+#tabs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:720px;margin:auto;padding:10px 16px}
+#tabs button{background:var(--p);color:var(--w);border-color:var(--l);box-shadow:none;white-space:nowrap}
+#tabs button.on{background:linear-gradient(100deg,#ffbb1c,#ffa600);color:#0b1424;box-shadow:0 0 18px #ffb41466}
 .top{display:flex;gap:8px}.top button{padding:8px 14px}
 body[dir=rtl]{font-family:"Noto Naskh Arabic",serif;font-size:17px;font-weight:500}
 [dir=rtl] :is(h1,h2,button){font-family:"Noto Naskh Arabic",serif;font-style:normal;font-weight:700}
@@ -44,9 +42,8 @@ input,select{width:100%;background:var(--p);color:var(--w);border:1px solid var(
 <body>
 <header dir="ltr">
   <div><h1>Shop Accounts</h1><span id="net"></span></div>
-  <div class="top"><button id="lang" class="alt"></button><button id="burger" aria-label="Menu" hidden>☰</button></div>
+  <div class="top"><button id="lang" class="alt"></button></div>
 </header>
-<nav id="menu" hidden></nav>
 <nav id="tabs"></nav>
 <main id="view">Loading…</main>
 
@@ -225,7 +222,7 @@ function render(){
   $("#view").innerHTML=`<h2>${L(PAGES[page])}</h2>`+views[page]();
   for(const [id,v] of keep){const e=document.getElementById(id); if(e) e.value=v}
   if(focus) document.getElementById(focus)?.focus();
-  $("#tabs").innerHTML=$("#menu").innerHTML=Object.entries(PAGES).map(([k,v])=>`<button data-p="${k}" class="${k===page?"on":""}">${L(v)}</button>`).join("");
+  $("#tabs").innerHTML=Object.entries(PAGES).map(([k,v])=>`<button data-p="${k}" class="${k===page?"on":""}">${L(v)}</button>`).join("");
 }
 function status(){
   const wait=Object.values(pending).some(Boolean);
@@ -233,8 +230,7 @@ function status(){
 }
 addEventListener("online",status); addEventListener("offline",status);
 
-$("#burger").onclick=()=>$("#menu").hidden=!$("#menu").hidden;
-$("#tabs").onclick=$("#menu").onclick=e=>{const p=e.target.dataset.p; if(!p)return; page=p; editing=""; $("#menu").hidden=true; $("#view").innerHTML=""; render(); scrollTo(0,0)};
+$("#tabs").onclick=e=>{const p=e.target.dataset.p; if(!p)return; page=p; editing=""; $("#view").innerHTML=""; render(); scrollTo(0,0)};
 
 $("#view").addEventListener("change",e=>{
   if(e.target.id==="it"){const i=items.find(i=>i.id===e.target.value); $("#pr").value=i?i.sell:""}
@@ -331,7 +327,7 @@ async function drive(){
 }
 
 function showLogin(){
-  $("#burger").hidden=true; $("#menu").hidden=true; $("#tabs").innerHTML="";
+  $("#tabs").innerHTML="";
   $("#view").innerHTML=`<h2>${L("Owner sign in")}</h2><p>${denied}</p><button id="in">${L("Sign in with Google")}</button>`;
   $("#in").onclick=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(e=>alert(L("Sign in failed")+": "+e.message));
 }
@@ -347,8 +343,7 @@ applyLang();
 onAuthStateChanged(auth,user=>{
   stops.forEach(f=>f()); stops=[]; items=[]; tx=[]; pending={};
   if(!user) return showLogin();
-  denied=""; $("#burger").hidden=false;
-  const watch=(name,set)=>stops.push(onSnapshot(collection(db,name),{includeMetadataChanges:true},snap=>{
+  denied=""; const watch=(name,set)=>stops.push(onSnapshot(collection(db,name),{includeMetadataChanges:true},snap=>{
     set(snap.docs.map(d=>({id:d.id,...d.data()})));
     pending[name]=snap.metadata.hasPendingWrites;
     status();
